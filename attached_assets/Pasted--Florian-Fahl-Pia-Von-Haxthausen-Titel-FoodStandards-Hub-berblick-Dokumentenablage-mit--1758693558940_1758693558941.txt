@@ -1,0 +1,185 @@
+
+Florian Fahl
+​
+Pia Von Haxthausen​
+Titel: FoodStandards Hub – Überblick & Dokumentenablage mit Compliance-Matrix
+
+Ziel:
+Baue eine Web-App (“FoodStandards Hub”) für Qualitätsmanagement in der Lebensmittelindustrie. Die App bietet:
+
+zentralen Überblick über relevante Food-Standards (z. B. IFS, BRCGS, FSSC 22000, ISO 22000, HACCP)
+
+Dokumentenablage für mehrere Standards (Versionierung, Gültigkeiten, Verantwortliche)
+
+Compliance-Matrix (Anforderung ↔ Nachweise/Prozesse/Dokumente)
+
+Aktualitäts-Management: Gesetze, Kundenanforderungen & interne Vorgaben aktuell halten
+
+Erwartungserfüllung gegenüber IMA (Internes Management/Audit), GF (Geschäftsführung) und Kunden(kundenspezifische Anforderungen)
+
+Zielgruppe & Rollen:
+
+Admin (QA/Compliance): Standards/Anforderungen pflegen, Rollen/Rechte, Freigaben, Vorlagen.
+
+Bearbeiter (Fachbereiche): Dokumente hochladen/aktualisieren, Maßnahmen pflegen.
+
+Viewer (GF/IMA/Kunde): Leserechte, Dashboards/Reports.
+Rechte logisch abgrenzen (RBAC).
+
+Kernfunktionen (MVP):
+
+Standards-Verwaltung: Katalog mit Standard > Kapitel > Anforderungspunkte (ID, Titel, Beschreibung, Pflicht/Nice-to-have, Audit-Hinweise).
+
+Compliance-Matrix: Zuordnung von Anforderungen zu Nachweisen (Dokumente, SOPs, Prozesslinks), Maßnahmen, Owner, Erfüllungsgrad (0–100 %), Risiko (Low/Med/High).
+
+Dokumentenablage: Upload (PDF/Doc/Excel/Images), Versionierung, Metadaten (Dok-Nr., Gültig-ab/bis, Status: Entwurf/prüfen/freigegeben), Review-Intervall (z. B. 12 Monate), Verantwortliche.
+
+Änderungs-/Review-Workflow: Statuswechsel mit zweistufiger Freigabe (Vier-Augen-Prinzip), Änderungsgrund, Changelog.
+
+Kundenanforderungen: Je Kunde Anforderungssätze (z. B. Retailer-Codes, Auditleitfäden), Mappings auf Standardanforderungen.
+
+Gesetze/Regulatorik (manuelle Quelle im MVP): Einträge mit Rechtsgrundlage (z. B. EU-VO 178/2002, 852/2004, 1169/2011), Kurzbeschreibung, Gültigkeit, Link, betroffene Prozesse/Standards.
+
+Dashboards:
+
+GF/IMA: Top-Risiken, Erfüllungsgrad je Standard, überfällige Reviews, offene Maßnahmen.
+
+QA: Dokumente mit Ablauf <60 Tage, neue/aktualisierte Anforderungen, Audit-Bereitschaft.
+
+Suche & Filter: Volltext über Anforderungen, Dokumente, Kundenanforderungen; Filter nach Standard, Kunde, Owner, Fälligkeit.
+
+Export/Report: PDF/Excel-Export (Compliance-Matrix, Maßnahmenliste, Dokumentenliste inkl. Version/Gültigkeit).
+
+Benachrichtigungen: E-Mail/Inbox für Fälligkeiten, ablaufende Gültigkeiten, neue Anforderungen, Freigabe-Anfragen.
+
+Nicht-Funktionen (MVP bewusst nicht): Automatisches Crawling externer Rechtsquellen; komplexe DMS-Integrationen. Nur saubere Schnittstellen vorsehen.
+
+Architektur & Tech-Stack (Vorschlag, falls nichts vorgegeben):
+
+Frontend: React + TypeScript, Vite, Zustand/Redux Toolkit, React-Router.
+
+UI: Tailwind + Headless UI; klare Tabellen/Badges, Dark/Light Mode.
+
+Backend: Node.js (NestJS oder Express) + TypeScript, REST; OpenAPI-Spec generieren.
+
+DB: PostgreSQL (Prisma ORM).
+
+Auth: E-Mail/Passwort + Rollen (später OIDC).
+
+Storage: S3-kompatibel oder lokal (MVP); Signierte URLs.
+
+Testing: Jest + React Testing Library (Frontend), Jest/Supertest (Backend).
+
+Infra: Docker-compose für lokales Dev; .env Beispiele.
+
+Quality: ESLint, Prettier, basic CI.
+
+Datenmodell (erstellen und migrieren):
+
+Standard (id, name, version, publisher, valid_from, valid_to, notes)
+
+StandardSection (id, standard_id, code, title, description, order)
+
+Requirement (id, section_id, code, title, description, criticality ENUM, audit_hint)
+
+Customer (id, name, notes)
+
+CustomerRequirement (id, customer_id, title, description, reference_link, validity_from/to)
+
+LawRegulation (id, title, citation, region ENUM [EU/DE/etc.], description, link, validity_from/to, impact_notes)
+
+Document (id, title, doc_number, status ENUM [draft/review/approved/archived], valid_from/to, review_interval_months, owner_user_id, storage_path, current_version_id)
+
+DocumentVersion (id, document_id, version, uploaded_by, uploaded_at, changelog)
+
+Evidence (id, requirement_id, document_id NULLABLE, external_link NULLABLE, evidence_note)
+
+Action (id, requirement_id, title, description, due_date, owner_user_id, status ENUM [open/in_progress/done], risk ENUM [low/medium/high])
+
+RequirementMap (id, requirement_id, customer_requirement_id NULLABLE, law_regulation_id NULLABLE, note)
+
+User (id, name, email, role ENUM [admin, editor, viewer], department)
+
+Geschäftslogik & Workflows:
+
+Review-Reminder: Cron/Job prüft monatlich: Document.valid_to < 60 Tage ODER review_interval_monthserreicht → Task + Notification an Owner.
+
+Freigabeprozess: Dokumentstatus draft → review → approved. Nur admin/editor erstellen, zwei verschiedene User müssen freigeben. Versionen automatisch hochzählen.
+
+Compliance-Scoring: Für jede Requirement: Erfüllungsgrad berechnen (Heuristik im MVP: % basierend auf vorhandenen aktuellen Nachweisen + erledigten Maßnahmen).
+
+Audit-Ansicht: Read-only, filtert auf Standard + Standort/Kunde, zeigt Nachweise, Änderungsverlauf, Verantwortliche.
+
+UI-Anforderungen (Seiten):
+
+Dashboard: KPI-Cards (Erfüllungsgrad je Standard, offene Maßnahmen, fällige Reviews), Tabellen für “Überfällig”, “Bald fällig”.
+
+Standards & Matrix: Links: Baum (Standard > Kapitel > Anforderungen). Rechts: Detail mit Nachweisen, Maßnahmen, Mapping (Gesetz/Kunde).
+
+Dokumente: Tabelle mit Status, Gültigkeit, Version, Owner; Upload-Dialog; Detailseite inkl. Versionen & Freigabe.
+
+Kundenanforderungen: Kunde wählen → Liste → Mapping zu Standardanforderungen.
+
+Gesetze/Regulatorik: Liste mit Filter (Region, Gültigkeit), Links, betroffene Anforderungen.
+
+Maßnahmenboard: Kanban oder Tabelle mit Status, Risiko, Fälligkeit, Owner.
+
+Administration: Benutzer/Rollen, Stammdaten, Export.
+
+Seed-Daten beilegen (für Demo):
+
+Standards: IFS vX, BRCGS vX (1–2 Kapitel, je 3–5 Anforderungen).
+
+3 Beispiel-Dokumente (SOP Allergene, Reinigungsplan, Rückverfolgbarkeit) mit Versionen.
+
+2 Gesetze (EU 178/2002; EU 1169/2011) mit Kurzbeschreibung.
+
+1 Kunde mit 3 Anforderungen (z. B. Etikettenprüfung, Rückrufzeit).
+
+5 Maßnahmen (gemischte Stati, Risiken).
+
+Exports & Reports:
+
+PDF-Report “GF-Übersicht” (Top-Risiken, Erfüllung nach Standard, offene Maßnahmen).
+
+Excel-Export Compliance-Matrix (Requirement, Mappings, Erfüllungsgrad, Nachweise).
+
+Sicherheit & Qualität:
+
+Upload-Validierung (Typ/Größe), Viren-Scan Stub (Interface vorsehen).
+
+Zugriff auf Dokumente nur per RBAC & signierte URLs.
+
+Audit-Log (wer hat was wann geändert).
+
+Unit-Tests (min. 10 Kernfälle), 1–2 E2E-Happy-Path-Tests.
+
+Akzeptanzkriterien (MVP “fertig”):
+
+Standards & Anforderungen anlegen, bearbeiten, löschen.
+
+Dokument hochladen, versionieren, freigeben; Review-Reminder simulieren.
+
+Anforderungen mit Nachweisen/Maßnahmen verknüpfen; Erfüllungsgrad sichtbar.
+
+Kundenanforderungen und Gesetzeseinträge pflegen & in Matrix mappen.
+
+Dashboard zeigt korrekte KPIs; Filter & Suche funktionieren.
+
+PDF/Excel-Export erzeugt Dateien, die die aktuellen Daten widerspiegeln.
+
+RBAC greift: Admin sieht alles, Viewer nur lesend.
+
+Saubere README mit Setup (Docker-compose), .env-Beispiel, Seed-Script.
+
+Nice-to-have (wenn Zeit):
+
+Mehrsprachigkeit DE/EN.
+
+Tags/Taxonomien (z. B. “Allergen-Management”, “Lieferantenaudit”).
+
+Kommentar-Threads an Dokumenten/Anforderungen.
+
+Webhooks/REST-Hooks für Änderungen.
+
+Erstelle die App entsprechend, generiere Code, Migrations, Seed-Daten, API-Spec (OpenAPI), Unit-Tests, README und Beispiel-Reports. Starte mit einer lauffähigen Dev-Umgebung (Docker-compose) und liefere klare Startbefehle.
